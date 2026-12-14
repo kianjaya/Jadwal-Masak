@@ -84,6 +84,8 @@ var TERDAMPAK = {
   'jadwal.ganti': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'khusus.list', 'log.list'],
   'jadwal.gantiAcak': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'log.list'],
   'jadwal.tambah': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'khusus.list', 'log.list'],
+  'jadwal.hapus': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'khusus.list', 'log.list'],
+  'jadwal.gantiTambahan': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'khusus.list', 'log.list'],
   'jadwal.hapusTambahan': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'khusus.list', 'log.list'],
   'jadwal.acak': ['beranda.data', 'jadwal.rentang', 'anggaran.data', 'statistik.data', 'log.list'],
   'usulan.buat': ['beranda.data', 'auth.boot', 'log.list'],

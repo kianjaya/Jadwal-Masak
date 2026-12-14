@@ -84,6 +84,26 @@ function lokalTambah(tanggal, m) {
     h.biaya = totalBiaya(h);
   });
 }
+function lokalHapusUtama(tanggal) {
+  patchHari(tanggal, function (h) {
+    if (h.tambahan.length) {
+      var naik = h.tambahan.shift();
+      h.menu = { id: naik.menuId, nama: naik.nama, kategori: naik.kategori, biaya: naik.biaya };
+      h.status = naik.status || 'direncanakan'; h.alergi = naik.alergi || [];
+    } else {
+      h.menu = null; h.status = 'kosong'; h.alergi = []; h.dimasakOleh = '';
+    }
+    h.biaya = totalBiaya(h);
+  });
+}
+function lokalGantiTambahan(tanggal, rowId, m) {
+  patchHari(tanggal, function (h) {
+    h.tambahan = h.tambahan.map(function (x) {
+      return x.id === rowId ? { id: tanggal + '~' + m.id, menuId: m.id, nama: m.nama, kategori: m.kategori, biaya: m.biaya, status: x.status || 'direncanakan', alergi: alergiDari(m.id) } : x;
+    });
+    h.biaya = totalBiaya(h);
+  });
+}
 function lokalHapusTambahan(tanggal, rowId) { patchHari(tanggal, function (h) { h.tambahan = h.tambahan.filter(function (x) { return x.id !== rowId; }); h.biaya = totalBiaya(h); }); }
 function lokalDimasak(tanggal, nilai) {
   patchHari(tanggal, function (h) { var st = nilai ? 'sudah dimasak' : 'direncanakan'; h.status = st; h.dimasakOleh = nilai ? Sesi.me.nama : ''; h.tambahan.forEach(function (x) { x.status = st; }); });

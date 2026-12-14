@@ -6,25 +6,35 @@ function bannerAlergi(h) { var s = ''; if (h.menu && h.alergi.length) s += kartu
 function idMenuHari(h) { return (h.menu ? [h.menu.id] : []).concat(h.tambahan.map(function (x) { return x.menuId; })); }
 function barisTambahan(h) { return h.tambahan.map(function (x) { return '<div class="sub-menu"><span class="plus">+</span>' + chipKat(x.kategori) + '<span>' + esc(x.nama) + '</span></div>'; }).join(''); }
 
-/* ---------- Sheet: pilih masakan (ganti / usulkan / tambah menu lain). Tombol aksi menempel di bawah → tanpa menggulir ---------- */
-function sheetPilihMenu(tanggal, menuIdKini, mode, sudahAda) {
-  var tambah = mode === 'tambah'; sudahAda = sudahAda || [];
+/* ---------- Sheet: pilih masakan (ganti / ubah tambahan / usulkan / tambah menu lain). Tombol aksi menempel di bawah → tanpa menggulir ---------- */
+function sheetPilihMenu(tanggal, menuIdKini, mode, sudahAda, rowIdTambahan) {
+  var tambah = mode === 'tambah', ubahTamb = mode === 'ubahTambahan'; sudahAda = sudahAda || [];
   return Q('menu.list', {}).then(function (md) {
-    var pilih = '', kat = 'Semua', cari = '';
-    var o = Lapis.buka('<div class="kepala"><h2>' + (tambah ? 'Tambah Menu Lain' : 'Pilih Masakan') + '</h2><button class="btn-ikon" data-tutup aria-label="Tutup">' + ik('x') + '</button></div>' +
+    var pilih = (!tambah && menuIdKini) ? menuIdKini : '', kat = 'Semua', cari = '';
+    var menuLalu = (!tambah && menuIdKini) ? md.menus.filter(function (x) { return x.id === menuIdKini; })[0] : null;
+    var judulSheet = tambah ? 'Tambah Menu Lain' : (ubahTamb ? 'Ubah Menu Tambahan' : (menuLalu ? 'Ubah Masakan' : 'Pilih Masakan'));
+    var bannerLalu = menuLalu ? '<div class="info baris" style="margin-bottom:10px;padding:10px 14px;font-size:15px"><span class="rata">Terpilih sebelumnya: <b>' + esc(menuLalu.nama) + '</b></span>' + chipKat(menuLalu.kategori) + '</div>' : '';
+    var o = Lapis.buka('<div class="kepala"><h2>' + judulSheet + '</h2><button class="btn-ikon" data-tutup aria-label="Tutup">' + ik('x') + '</button></div>' +
       '<p class="sub" style="margin:-8px 0 12px">Untuk ' + esc(tglMedium(tanggal)) + (tambah ? ' — mis. camilan atau lauk tambahan' : '') + '</p>' +
+      bannerLalu +
       (tambah ? '<button class="btn hijau" id="pm-acak" style="margin-bottom:10px">' + ik('shuffle', 's') + ' Pilih Acak / Otomatis</button>' : '') +
       '<div class="cari" style="margin-bottom:10px">' + ik('search') + '<input type="search" id="pm-cari" placeholder="Cari masakan…" aria-label="Cari masakan"></div>' +
       '<div class="filter" id="pm-kat">' + ['Semua', 'Sayur', 'Lauk', 'Nasi', 'Camilan'].map(function (k) { return '<button data-k="' + k + '" class="' + (k === 'Semua' ? 'on' : '') + '">' + k + '</button>'; }).join('') + '</div>' +
       '<div class="gulir"><div class="daftar" id="pm-daftar" style="padding:8px 0 12px"></div></div>' +
-      '<div class="lengket"><p class="kecil-teks" id="pm-hint" style="text-align:center;margin-bottom:8px">Sentuh satu masakan untuk memilih.</p><div class="kolom rapat">' +
-      (tambah ? '<button class="btn utama" id="pm-tambah" disabled>' + ik('plus', 's') + ' Tambahkan</button>' : '<button class="btn utama" id="pm-ganti" disabled>' + ik('refresh', 's') + ' Ganti Menu</button><button class="btn luar" id="pm-usul" disabled>' + ik('send', 's') + ' Usulkan ke Keluarga</button>') + '</div></div>', { tinggi: true });
+      '<div class="lengket"><p class="kecil-teks" id="pm-hint" style="text-align:center;margin-bottom:8px"' + (pilih ? ' hidden' : '') + '>Sentuh satu masakan untuk memilih.</p><div class="kolom rapat">' +
+      (tambah ? '<button class="btn utama" id="pm-tambah" disabled>' + ik('plus', 's') + ' Tambahkan</button>' :
+        ubahTamb ? '<button class="btn utama" id="pm-ganti"' + (pilih ? '' : ' disabled') + '>' + ik('check', 's') + ' Simpan Perubahan</button>' :
+        '<button class="btn utama" id="pm-ganti"' + (pilih ? '' : ' disabled') + '>' + ik('refresh', 's') + ' ' + (menuLalu ? 'Simpan Perubahan' : 'Pilih Menu') + '</button><button class="btn luar" id="pm-usul"' + (pilih ? '' : ' disabled') + '>' + ik('send', 's') + ' Usulkan ke Keluarga</button>') + '</div></div>', { tinggi: true });
     var s = o.sheet, daftar = s.querySelector('#pm-daftar');
     function gambar() {
-      var h = md.menus.filter(function (m) { return sudahAda.indexOf(m.id) < 0 && (kat === 'Semua' || m.kategori === kat) && (!cari || m.nama.toLowerCase().indexOf(cari) >= 0); });
+      var h = md.menus.filter(function (m) {
+        var skip = tambah ? sudahAda.indexOf(m.id) >= 0 : (m.id !== menuIdKini && sudahAda.indexOf(m.id) >= 0);
+        return !skip && (kat === 'Semua' || m.kategori === kat) && (!cari || m.nama.toLowerCase().indexOf(cari) >= 0);
+      }).slice();
+      if (menuIdKini && !tambah) h.sort(function (a, b) { return (a.id === menuIdKini ? -1 : b.id === menuIdKini ? 1 : 0); });
       daftar.innerHTML = h.length ? h.map(function (m) {
-        var al = md.alergi[m.id];
-        return '<button class="kartu klik baris" style="text-align:left;padding:14px 16px;width:100%;' + (pilih === m.id ? 'border:2px solid var(--hijau);background:var(--hijau-pucat)' : '') + '" data-id="' + m.id + '"><span class="rata"><span class="nama" style="display:block">' + esc(m.nama) + (m.id === menuIdKini ? ' <span class="harga">(sekarang)</span>' : '') + '</span><span class="chips" style="margin-top:6px">' + chipKat(m.kategori) + '<span class="harga">' + rp(m.biaya) + '</span>' + (al ? '<span class="chip merah">' + ik('alert', 's') + 'Alergi: ' + esc(al.join(', ')) + '</span>' : '') + '</span></span>' + (pilih === m.id ? ik('check-circle', 'b') : '') + '</button>';
+        var al = md.alergi[m.id], lalu = !tambah && m.id === menuIdKini;
+        return '<button class="kartu klik baris" style="text-align:left;padding:14px 16px;width:100%;' + (pilih === m.id ? 'border:2px solid var(--hijau);background:var(--hijau-pucat)' : '') + '" data-id="' + m.id + '"><span class="rata"><span class="nama" style="display:block">' + esc(m.nama) + (lalu ? ' <span class="harga" style="color:var(--hijau-tua);font-weight:700">(terpilih sebelumnya)</span>' : '') + '</span><span class="chips" style="margin-top:6px">' + chipKat(m.kategori) + '<span class="harga">' + rp(m.biaya) + '</span>' + (al ? '<span class="chip merah">' + ik('alert', 's') + 'Alergi: ' + esc(al.join(', ')) + '</span>' : '') + '</span></span>' + (pilih === m.id ? ik('check-circle', 'b') : '') + '</button>';
       }).join('') : '<div class="kosong">' + ik('utensils') + '<p>Masakan tidak ditemukan</p></div>';
     }
     gambar();
@@ -36,7 +46,13 @@ function sheetPilihMenu(tanggal, menuIdKini, mode, sudahAda) {
     s.querySelector('#pm-cari').addEventListener('input', function (e) { cari = e.target.value.trim().toLowerCase(); gambar(); });
     var terpilih = function () { return md.menus.filter(function (m) { return m.id === pilih; })[0]; };
     var g = s.querySelector('#pm-ganti'), u = s.querySelector('#pm-usul'), t = s.querySelector('#pm-tambah'), ac = s.querySelector('#pm-acak');
-    if (g) g.onclick = function () { var m = terpilih(); o.tutup(); optimis('jadwal.ganti', { tanggal: tanggal, menuId: m.id }, function () { lokalGanti(tanggal, m); }, 'Menu berhasil diganti').catch(function () { }); };
+    if (g) g.onclick = function () {
+      var m = terpilih(); if (!m) return;
+      o.tutup();
+      if (m.id === menuIdKini) return;
+      if (ubahTamb) optimis('jadwal.gantiTambahan', { id: rowIdTambahan, menuId: m.id }, function () { lokalGantiTambahan(tanggal, rowIdTambahan, m); }, 'Menu tambahan diubah').catch(function () { });
+      else optimis('jadwal.ganti', { tanggal: tanggal, menuId: m.id }, function () { lokalGanti(tanggal, m); }, 'Menu berhasil diubah').catch(function () { });
+    };
     if (t) t.onclick = function () { var m = terpilih(); o.tutup(); optimis('jadwal.tambah', { tanggal: tanggal, menuId: m.id }, function () { lokalTambah(tanggal, m); }, 'Menu ditambahkan').catch(function () { }); };
     if (ac) ac.onclick = function () {
       var layak = md.menus.filter(function (m) { return sudahAda.indexOf(m.id) < 0 && !(md.alergi[m.id] && md.alergi[m.id].length); });
@@ -147,12 +163,12 @@ Halaman.beranda = {
       else if (!h.menu) html += '<div class="nama-besar" style="color:var(--teks2)">Belum ada menu</div><div class="kolom rapat"><button class="btn utama" data-a="pilih">' + ik('utensils', 's') + ' Pilih Menu</button><button class="btn luar" data-a="acakHariIni">' + ik('shuffle', 's') + ' Acak Menu</button></div>';
       else {
         var sudah = h.status === 'sudah dimasak';
-        html += '<div class="nama-besar" style="margin-bottom:4px">' + esc(h.menu.nama) + '</div>' + barisTambahan(h) + '<div class="chips" style="margin:12px 0 20px">' + chipKat(h.menu.kategori) + '<span class="chip polos">' + (h.tambahan.length ? 'Total ' : 'Estimasi ') + rp(h.biaya) + '</span>' + (h.status === 'diganti' ? '<span class="chip diganti">Diganti</span>' : '') + '</div>';
-        if (sudah) html += '<div class="kolom rapat"><div class="info baris">' + ik('check-circle') + '<span>Sudah dimasak' + (h.dimasakOleh ? ' oleh ' + esc(h.dimasakOleh) : '') + '. Terima kasih! 🙏</span></div><button class="btn hijau" data-a="nilai">' + ik('star', 's') + ' Beri Nilai</button><button class="btn luar" data-a="tambahMenu">' + ik('plus', 's') + ' Tambah Menu Lain</button><button class="tautan" style="justify-content:center" data-a="batalMasak">Batalkan tanda "sudah dimasak"</button></div>';
-        else html += '<div class="kolom rapat"><button class="btn utama" data-a="masak">' + ik('check-circle', 's') + ' Sudah Dimasak' + (h.tambahan.length ? ' (semua menu)' : '') + '</button><div class="dua"><button class="btn luar" data-a="gantiAcak">' + ik('shuffle', 's') + ' Ganti Menu</button><button class="btn luar" data-a="tambahMenu">' + ik('plus', 's') + ' Menu Lain</button></div><button class="tautan" style="justify-content:center" data-a="pilih">Pilih menu sendiri…</button></div>';
+        html += '<button class="nama-besar" data-a="aturHariIni" style="display:block;text-align:left;width:100%;margin-bottom:4px">' + esc(h.menu.nama) + '</button>' + barisTambahan(h) + '<div class="chips" style="margin:12px 0 20px">' + chipKat(h.menu.kategori) + '<span class="chip polos">' + (h.tambahan.length ? 'Total ' : 'Estimasi ') + rp(h.biaya) + '</span>' + (h.status === 'diganti' ? '<span class="chip diganti">Diganti</span>' : '') + '</div>';
+        if (sudah) html += '<div class="kolom rapat"><div class="info baris">' + ik('check-circle') + '<span>Sudah dimasak' + (h.dimasakOleh ? ' oleh ' + esc(h.dimasakOleh) : '') + '. Terima kasih! 🙏</span></div><button class="btn hijau" data-a="nilai">' + ik('star', 's') + ' Beri Nilai</button><div class="dua"><button class="btn luar" data-a="tambahMenu">' + ik('plus', 's') + ' Menu Lain</button><button class="btn luar" data-a="aturHariIni">' + ik('edit', 's') + ' Ubah / Hapus</button></div><button class="tautan" style="justify-content:center" data-a="batalMasak">Batalkan tanda "sudah dimasak"</button></div>';
+        else html += '<div class="kolom rapat"><button class="btn utama" data-a="masak">' + ik('check-circle', 's') + ' Sudah Dimasak' + (h.tambahan.length ? ' (semua menu)' : '') + '</button><div class="dua"><button class="btn luar" data-a="gantiAcak">' + ik('shuffle', 's') + ' Ganti Menu</button><button class="btn luar" data-a="tambahMenu">' + ik('plus', 's') + ' Menu Lain</button></div><div class="baris" style="justify-content:center;gap:18px"><button class="tautan" data-a="pilih">Pilih menu sendiri…</button><button class="tautan" data-a="aturHariIni">' + ik('edit', 's') + 'Ubah / Hapus</button></div></div>';
       }
       html += '</div>';
-      html += '<a class="kartu klik baris antar" href="#/jadwal" style="text-decoration:none;color:inherit"><div class="rata"><div class="label-kecil abu">Besok</div><div class="nama" style="margin-top:2px">' + (besok.menu ? esc(besok.menu.nama) + (besok.tambahan.length ? ' <span class="harga">+ ' + besok.tambahan.map(function (x) { return esc(x.nama); }).join(', ') + '</span>' : '') : besok.status === 'libur' ? 'Tidak masak (' + esc(besok.khusus ? besok.khusus.keterangan : 'libur') + ')' : '<span style="color:var(--teks2)">Belum ada menu</span>') + '</div></div>' + (besok.menu ? chipKat(besok.menu.kategori) : '') + '</a>';
+      html += '<button class="kartu klik baris antar" data-a="aturBesok" style="text-align:left;width:100%"><div class="rata"><div class="label-kecil abu">Besok • sentuh untuk tambah / ubah / hapus</div><div class="nama" style="margin-top:2px">' + (besok.menu ? esc(besok.menu.nama) + (besok.tambahan.length ? ' <span class="harga">+ ' + besok.tambahan.map(function (x) { return esc(x.nama); }).join(', ') + '</span>' : '') : besok.status === 'libur' ? 'Tidak masak (' + esc(besok.khusus ? besok.khusus.keterangan : 'libur') + ')' : '<span style="color:var(--teks2)">Belum ada menu</span>') + '</div></div>' + (besok.menu ? chipKat(besok.menu.kategori) : ik('chev-r')) + '</button>';
       if (d.acara && d.acara.length) html += '<div class="kartu acara"><div class="label-kecil" style="color:var(--oranye-tua)">Acara mendatang</div>' + d.acara.map(function (x) { return '<a href="#/khusus" class="baris-item" style="text-decoration:none;color:inherit"><div class="rata"><div>' + esc(tglMedium(x.tanggal)) + '</div><div class="kecil-teks">' + esc(x.keterangan) + (x.aksi === 'lewati' ? ' • tidak masak' : '') + '</div>' + (x.menu.length ? '<div class="chips" style="margin-top:6px">' + x.menu.map(function (n) { return '<span class="chip polos">' + esc(n) + '</span>'; }).join('') + '</div>' : '') + '</div>' + ik('chev-r') + '</a>'; }).join('') + '</div>';
       d.usulan.forEach(function (u) {
         html += '<div class="kartu"><div class="label-kecil" style="color:var(--oranye-tua)">Usulan ganti menu</div><p style="margin:6px 0 12px"><b>' + esc(u.pengusul) + '</b> mengusulkan <b>' + esc(u.baru) + '</b> untuk ' + esc(tglMedium(u.tanggal)) + ' (sekarang: ' + esc(u.asal) + ').</p><div class="dua"><button class="btn hijau kecil" style="width:100%" data-a="setuju" data-id="' + u.id + '">' + ik('check', 's') + ' Setujui</button><button class="btn luar kecil" style="width:100%" data-a="tolak" data-id="' + u.id + '">Tolak</button></div></div>';
@@ -162,8 +178,10 @@ Halaman.beranda = {
       if (a.lewat) html += '<div class="waspada" role="alert">' + ik('alert') + '<span>Melebihi Anggaran Mingguan sebesar ' + rp(a.terpakai - a.batas) + '.</span></div>';
       ctx.el.innerHTML = html + '</div>';
       ctx.aksi({
-        pilih: function () { sheetPilihMenu(d.hari, h.menu && h.menu.id); },
+        pilih: function () { sheetPilihMenu(d.hari, h.menu && h.menu.id, 'ganti', idMenuHari(h)); },
         tambahMenu: function () { sheetPilihMenu(d.hari, null, 'tambah', idMenuHari(h)); },
+        aturHariIni: function () { sheetHari(h, d.hari); },
+        aturBesok: function () { sheetHari(besok, d.hari); },
         gantiAcak: function (b) { sibuk(b, function () { return tulisSegarkan('jadwal.gantiAcak', { tanggal: d.hari }); }, 'Mengacak…').then(function (r) { Toast.ok('Diganti: ' + r.menu.nama + (r.diacak ? ' • ' + r.diacak + ' hari berikutnya ikut diacak ulang' : '')); }, function (er) { Toast.salah(er.message); }); },
         kontak: function () { formKontak(); }, nanti: function () { try { localStorage.setItem('jmk_nudge_kontak', '1'); } catch (e) { } Router.tampilkan({ diam: true }); },
         acakHariIni: function (b) { sibuk(b, function () { return tulisSegarkan('jadwal.acak', { dari: d.hari, sampai: d.hari }); }).then(function (r) { Toast.ok(r.diisi ? 'Menu hari ini sudah dipilihkan' : (r.pesan || 'Tidak ada menu yang cocok')); }, function (er) { Toast.salah(er.message); }); },
@@ -272,22 +290,35 @@ function kartuRingkasBulan(hp, hari) {
     '</button>' + kanan + '</div>';
 }
 function sheetHari(h, hariIni) {
-  var utama = h.menu ? '<div class="baris-item" style="border-top:0"><div class="rata">' + esc(h.menu.nama) + '<div class="chips" style="margin-top:4px">' + chipKat(h.menu.kategori) + '<span class="harga">' + rp(h.menu.biaya) + '</span></div></div></div>' : '';
-  var lain = h.tambahan.map(function (x) { return '<div class="baris-item"><div class="rata"><span class="plus" style="color:var(--hijau-tua)">+</span> ' + esc(x.nama) + '<div class="chips" style="margin-top:4px">' + chipKat(x.kategori) + '<span class="harga">' + rp(x.biaya) + '</span></div></div><button class="btn-ikon" data-hapus="' + x.id + '" aria-label="Hapus ' + esc(x.nama) + '" style="color:var(--bahaya)">' + ik('trash') + '</button></div>'; }).join('');
+  var utama = h.menu ? '<div class="baris-item" style="border-top:0"><div class="rata">' + esc(h.menu.nama) + '<div class="chips" style="margin-top:4px">' + chipKat(h.menu.kategori) + '<span class="harga">' + rp(h.menu.biaya) + '</span></div></div>' +
+    (h.status !== 'libur' ? '<button class="btn-ikon" id="sh-ubah-u" aria-label="Ubah ' + esc(h.menu.nama) + '">' + ik('edit') + '</button><button class="btn-ikon" id="sh-hapus-u" aria-label="Hapus ' + esc(h.menu.nama) + '" style="color:var(--bahaya)">' + ik('trash') + '</button>' : '') + '</div>' : '';
+  var lain = h.tambahan.map(function (x) { return '<div class="baris-item"><div class="rata"><span class="plus" style="color:var(--hijau-tua)">+</span> ' + esc(x.nama) + '<div class="chips" style="margin-top:4px">' + chipKat(x.kategori) + '<span class="harga">' + rp(x.biaya) + '</span></div></div><button class="btn-ikon" data-ubah="' + x.id + '" data-mid="' + x.menuId + '" aria-label="Ubah ' + esc(x.nama) + '">' + ik('edit') + '</button><button class="btn-ikon" data-hapus="' + x.id + '" aria-label="Hapus ' + esc(x.nama) + '" style="color:var(--bahaya)">' + ik('trash') + '</button></div>'; }).join('');
   var o = Lapis.buka('<div class="kepala"><h2>' + esc(tglMedium(h.tanggal)) + '</h2><button class="btn-ikon" data-tutup aria-label="Tutup">' + ik('x') + '</button></div><div class="kolom">' +
     bannerAlergi(h) +
     (h.status === 'libur' ? '<div class="kartu redup"><div class="nama" style="color:var(--teks2)">' + esc(h.khusus ? h.khusus.keterangan : 'Libur') + '</div><div class="harga">Tidak masak</div></div>' :
       h.menu ? '<div class="kartu"><div class="baris antar"><span class="chip ' + (h.status === 'sudah dimasak' ? 'dimasak' : h.status === 'diganti' ? 'diganti' : 'status') + '">' + esc(STATUS_TEKS[h.status] || h.status) + '</span>' + (h.tambahan.length ? '<b>Total ' + rp(h.biaya) + '</b>' : '') + '</div>' + utama + lain + '</div>' : '<div class="kartu redup"><div class="nama" style="color:var(--teks2)">Belum ada menu</div></div>') +
-    (h.status !== 'libur' ? '<button class="btn utama" id="sh-ganti">' + ik(h.menu ? 'refresh' : 'utensils', 's') + (h.menu ? ' Ganti Menu Utama' : ' Pilih Menu') + '</button>' : '') +
-    (h.status !== 'libur' && h.menu ? '<button class="btn luar" id="sh-tambah">' + ik('plus', 's') + ' Tambah Menu Lain (camilan, dll.)</button>' : '') +
+    (h.status !== 'libur' ? '<button class="btn utama" id="sh-ganti">' + ik(h.menu ? 'refresh' : 'utensils', 's') + (h.menu ? ' Ubah Menu Utama' : ' Pilih Menu') + '</button>' : '') +
+    (h.status !== 'libur' && h.menu ? '<button class="btn luar" id="sh-tambah">' + ik('plus', 's') + ' Tambah Menu Lain (manual / acak)</button>' : '') +
     (h.menu && h.status !== 'sudah dimasak' && h.tanggal <= hariIni ? '<button class="btn hijau" id="sh-masak">' + ik('check-circle', 's') + ' Sudah Dimasak</button>' : '') +
     (h.menu ? '<button class="btn luar" id="sh-lihat">' + ik('file', 's') + ' Lihat Bahan & Langkah</button>' : '') + '</div>');
   var s = o.sheet, q = function (x) { return s.querySelector(x); };
-  if (q('#sh-ganti')) q('#sh-ganti').onclick = function () { o.tutup(); sheetPilihMenu(h.tanggal, h.menu && h.menu.id); };
+  var bukaUbahUtama = function () { o.tutup(); sheetPilihMenu(h.tanggal, h.menu && h.menu.id, 'ganti', idMenuHari(h)); };
+  if (q('#sh-ganti')) q('#sh-ganti').onclick = bukaUbahUtama;
+  if (q('#sh-ubah-u')) q('#sh-ubah-u').onclick = bukaUbahUtama;
+  if (q('#sh-hapus-u')) q('#sh-hapus-u').onclick = function () {
+    konfirmasi({ judul: 'Hapus menu hari ini?', pesan: '"' + h.menu.nama + '" akan dihapus dari jadwal ' + tglMedium(h.tanggal) + '.', ya: 'Ya, Hapus', bahaya: true }).then(function (y) {
+      if (!y) return; o.tutup();
+      optimis('jadwal.hapus', { tanggal: h.tanggal }, function () { lokalHapusUtama(h.tanggal); }, 'Menu dihapus dari jadwal').catch(function () { });
+    });
+  };
   if (q('#sh-tambah')) q('#sh-tambah').onclick = function () { o.tutup(); sheetPilihMenu(h.tanggal, null, 'tambah', idMenuHari(h)); };
   if (q('#sh-lihat')) q('#sh-lihat').onclick = function () { o.tutup(); sheetDetailMenu(h.menu.id); };
   if (q('#sh-masak')) q('#sh-masak').onclick = function () { o.tutup(); optimis('jadwal.dimasak', { tanggal: h.tanggal, nilai: true }, function () { lokalDimasak(h.tanggal, true); }, 'Ditandai sudah dimasak').catch(function () { }); };
-  s.addEventListener('click', function (e) { var b = e.target.closest('[data-hapus]'); if (!b) return; var id = b.dataset.hapus; o.tutup(); optimis('jadwal.hapusTambahan', { id: id }, function () { lokalHapusTambahan(h.tanggal, id); }, 'Menu tambahan dihapus').catch(function () { }); });
+  s.addEventListener('click', function (e) {
+    var u = e.target.closest('[data-ubah]'); if (u) { o.tutup(); sheetPilihMenu(h.tanggal, u.dataset.mid, 'ubahTambahan', idMenuHari(h), u.dataset.ubah); return; }
+    var b = e.target.closest('[data-hapus]'); if (!b) return;
+    var id = b.dataset.hapus; o.tutup(); optimis('jadwal.hapusTambahan', { id: id }, function () { lokalHapusTambahan(h.tanggal, id); }, 'Menu tambahan dihapus').catch(function () { });
+  });
 }
 Halaman.jadwal = {
   nav: 'jadwal',
@@ -331,7 +362,7 @@ Halaman.jadwal = {
       ctx.aksi({
         mode: function (b) { s.mode = b.dataset.m; Router.tampilkan({ diam: true }); },
         mundur: function () { geser(-1); }, maju: function () { geser(1); }, ini: function () { s.awal = awalMinggu(hari); Router.tampilkan({ diam: true }); },
-        ganti: function (b) { var h = byTgl[b.dataset.t]; sheetPilihMenu(h.tanggal, h.menu && h.menu.id); },
+        ganti: function (b) { var h = byTgl[b.dataset.t]; sheetPilihMenu(h.tanggal, h.menu && h.menu.id, 'ganti', idMenuHari(h)); },
         tambahMenu: function (b) { var h = byTgl[b.dataset.t]; sheetPilihMenu(h.tanggal, null, 'tambah', idMenuHari(h)); },
         hari: function (b) { sheetHari(byTgl[b.dataset.t], hari); },
         pilihHari: function (b) {

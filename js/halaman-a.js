@@ -123,7 +123,6 @@ function formMenu(m, isi) {
 Halaman.beranda = {
   nav: 'beranda',
   muat: function () { return [['beranda.data', {}]]; },
-  sesudahRender: function () { Data.prefetch([['pengaturan.data', {}], ['anggota.list', {}]]); },
   render: function (ctx) {
     return Q('beranda.data', {}).then(function (d) {
       if (ctx.basi()) return;

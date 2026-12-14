@@ -7,6 +7,7 @@ function bintangBaris(n) { var s = ''; for (var i = 1; i <= 5; i++) s += '<span 
 Halaman.lainnya = {
   nav: 'lainnya',
   muat: function () { return []; },
+  sesudahRender: function () { Shell.prefetchNav(true); },
   render: function (ctx) {
     var b = (Shell.boot && Shell.boot.badge) || { usulan: 0, nilai: 0 };
     var item = function (href, ikon, teks, badge) { return '<a class="menu-lain" href="' + href + '">' + ik(ikon) + '<span>' + teks + '</span>' + (badge ? '<span class="titik" style="position:static">' + badge + '</span>' : '') + ik('chev-r') + '</a>'; };

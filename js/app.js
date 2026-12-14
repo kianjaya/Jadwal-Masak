@@ -17,7 +17,29 @@ var Shell = {
   segarkanBadge: function () { Q('auth.boot', {}).then(function (b) { Shell.terapkanBoot(b, true); }).catch(function () { }); },
   terapkanBoot: function (b, tanpaRender) { this.boot = b; Sesi.simpanBoot(b); if (Sesi.me) { Sesi.me.nama = b.me.nama; Sesi.me.peran = b.me.peran; } var d = Router.aktif(); if (d) this.judul(d); },
   putus: function (ya) { var e = document.getElementById('putus'); if (e) e.hidden = !ya; },
-  prefetchNav: function (segera) { var l = []; ['beranda', 'menu', 'jadwal', 'belanja'].forEach(function (id) { l = l.concat(Halaman[id].muat({})); }); Data.prefetch(l, !!segera); },
+  prefetchNav: function (segera) {
+    /* Hangatkan SELURUH halaman (4 tab utama + 8 subhalaman Lainnya) dalam 1 batch latar (≤ 12 aksi)
+       sehingga pindah ke Preferensi, Rating, Statistik, Catatan, dll. tampil 0 ms tanpa skeleton. */
+    var l = [];
+    ['beranda', 'menu', 'jadwal', 'belanja', 'pref', 'rating', 'statistik', 'khusus', 'anggaran', 'anggota', 'pengaturan', 'log'].forEach(function (id) {
+      var d = Halaman[id]; if (d && d.muat) l = l.concat(d.muat({}));
+    });
+    // Deduplikasi kunci agar 1 batch cukup untuk semuanya
+    var unik = [], ada = {};
+    l.forEach(function (x) { var k = Data.kunci(x[0], x[1]); if (!ada[k]) { ada[k] = 1; unik.push(x); } });
+    Data.prefetch(unik, !!segera);
+  },
+  prefetchTerdampak: function () {
+    /* Setelah aksi tulis: segarkan kembali semua cache yang terdampak (bukan hanya 4 tab utama) dalam 1 batch latar */
+    var l = [];
+    Object.keys(Data.c).forEach(function (k) {
+      if (Data.c[k] && Data.c[k].tulis) {
+        var i = k.indexOf('|');
+        try { l.push([k.slice(0, i), JSON.parse(k.slice(i + 1) || '{}')]); } catch (e) { }
+      }
+    });
+    if (l.length) Data.prefetch(l, true);
+  },
   lonceng: function () {
     var b = (this.boot && this.boot.badge) || { usulan: 0, nilai: 0 };
     var o = Lapis.buka('<div class="kepala"><h2>Pemberitahuan</h2><button class="btn-ikon" data-tutup aria-label="Tutup">' + ik('x') + '</button></div><div class="kolom rapat">' +
@@ -41,9 +63,9 @@ var App = {
       if (b) {
         Shell.boot = b; Data.pulihkanSesi(); if (!location.hash) location.hash = '#/beranda'; Router.tampilkan();      // 0 menunggu: gambar dari simpanan, segarkan diam-diam
         // Lewat Data._jaringan agar otomatis tergabung dalam 1 batch bersama data halaman (bukan 2 POST terpisah)
-        Data._jaringan('auth.boot', {}, Data.kunci('auth.boot', {}), true).then(function (nb) { if (nb && hashData(nb) !== hashData(b)) Shell.terapkanBoot(nb); }).catch(function () { }).then(function () { Shell.prefetchNav(); });
+        Data._jaringan('auth.boot', {}, Data.kunci('auth.boot', {}), true).then(function (nb) { if (nb && hashData(nb) !== hashData(b)) Shell.terapkanBoot(nb); }).catch(function () { }).then(function () { Shell.prefetchNav(true); });
       } else {
-        API.panggil('auth.boot', {}).then(function (nb) { Shell.terapkanBoot(nb); if (!location.hash) location.hash = '#/beranda'; Router.tampilkan(); Shell.prefetchNav(); }).catch(function (er) { if (er.code !== 'AUTH_REQUIRED') document.getElementById('isi').innerHTML = '<div class="kosong">' + ik('alert') + '<p>' + esc(er.message) + '</p><button class="btn hijau" style="max-width:260px" onclick="location.reload()">Coba Lagi</button></div>'; });
+        API.panggil('auth.boot', {}).then(function (nb) { Shell.terapkanBoot(nb); if (!location.hash) location.hash = '#/beranda'; Router.tampilkan(); Shell.prefetchNav(true); }).catch(function (er) { if (er.code !== 'AUTH_REQUIRED') document.getElementById('isi').innerHTML = '<div class="kosong">' + ik('alert') + '<p>' + esc(er.message) + '</p><button class="btn hijau" style="max-width:260px" onclick="location.reload()">Coba Lagi</button></div>'; });
       }
     } else this.layarNama();
   },
@@ -71,12 +93,12 @@ var App = {
   /* Login 1 panggilan: pilih nama → token + boot + data Beranda sekaligus */
   masuk: function (id, btn) {
     Data.hapusSemua();
-    sibuk(btn, function () { return T('auth.masuk', { anggotaId: id }, { lengkap: true, sesudah: [['auth.boot', {}]].concat(Halaman.beranda.muat()) }); }).then(function (res) { App.selesaiMasuk(res); }, function (er) { Toast.salah(er.message); });
+    sibuk(btn, function () { return T('auth.masuk', { anggotaId: id }, { lengkap: true, sesudah: [['auth.boot', {}]].concat(Halaman.beranda.muat()) }); }, 'Masuk…').then(function (res) { App.selesaiMasuk(res); }, function (er) { Toast.salah(er.message); });
   },
   selesaiMasuk: function (res) {
     Sesi.simpan(res.data.token, res.data.me);
     var boot = res.sesudah && res.sesudah[0];
-    var lanjut = function (b) { Shell.pasang(); Shell.terapkanBoot(b); location.hash = '#/beranda'; Router.tampilkan(); Shell.prefetchNav(); };
+    var lanjut = function (b) { Shell.pasang(); Shell.terapkanBoot(b); location.hash = '#/beranda'; Router.tampilkan(); Shell.prefetchNav(true); };
     if (boot && boot.ok) lanjut(boot.data); else API.panggil('auth.boot', {}).then(lanjut);
   },
   pasang: function () {

@@ -128,7 +128,7 @@ var Data = {
   _kirimAntre: function () {
     var q = this.antre; this.antre = null;
     while (q && q.length) {
-      var paket = q.splice(0, 10);
+      var paket = q.splice(0, 12);
       if (paket.length === 1) { var j = paket[0]; API.panggil(j.a, j.p, { diam: j.diam }).then(j.ok, j.gagal); continue; }
       (function (paket) {
         API.panggil('batch', { calls: paket.map(function (j) { return { action: j.a, payload: j.p }; }) }, { diam: paket.every(function (j) { return j.diam; }) }).then(function (hasil) {
@@ -152,7 +152,7 @@ var Data = {
     (hasil || []).forEach(function (r, i) { var q = minta && minta[i]; if (r && r.ok && q) { var k = self.kunci(q[0], q[1]), h = hashData(r.data); ada = true; if (lama[k] !== h) sama = false; self.c[k] = { d: r.data, t: Date.now(), h: h }; } });
     this.sama = ada && sama;   // true bila jawaban server persis sama dengan tampilan optimis → tidak perlu menggambar ulang
     this.simpanSesi();
-    clearTimeout(this._pf); this._pf = setTimeout(function () { Shell.prefetchNav(true); }, 120);   // segarkan tab utama yang terdampak segera di latar
+    clearTimeout(this._pf); this._pf = setTimeout(function () { Shell.prefetchTerdampak(); }, 100);   // segarkan semua cache terdampak dalam 1 batch latar
   },
   hapusSemua: function () { this.c = {}; this.inflight = {}; this.epoch++; try { localStorage.removeItem('jmk_swr_' + Sesi.uid); } catch (e) { } },
   prefetch: function (daftar, segera) {

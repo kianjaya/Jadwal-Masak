@@ -8,6 +8,10 @@ var Shell = {
   },
   tandaiNav: function (id) { document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('aktif', a.dataset.nav === id); a.setAttribute('aria-current', a.dataset.nav === id ? 'page' : 'false'); }); },
   judul: function (d) {
+    var hdr = document.querySelector('.atas'), tampil = !!(d.sub || d.nav === 'beranda');
+    if (hdr) hdr.hidden = !tampil;
+    document.body.classList.toggle('tanpa-atas', !tampil);
+    if (!tampil) return;
     var jml = this.boot ? (this.boot.badge.usulan + this.boot.badge.nilai) : 0;
     var lonceng = '<button class="btn-ikon" data-lonceng aria-label="Pemberitahuan">' + ik('bell') + (jml ? '<span class="titik">' + jml + '</span>' : '') + '</button>';
     document.getElementById('atas-isi').innerHTML = d.sub ?

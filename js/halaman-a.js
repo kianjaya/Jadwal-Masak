@@ -191,6 +191,8 @@ Halaman.beranda = {
 /* ================= MENU ================= */
 HST.menu = { kat: 'Semua', cari: '', urut: 'nama' };
 var IKON_KAT = { Sayur: 'utensils', Lauk: 'flame', Nasi: 'utensils', Camilan: 'star' };
+var URUT_MENU = [['nama', 'Nama (A–Z)'], ['namaZ', 'Nama (Z–A)'], ['rating', 'Rating']];
+function labelUrut(k) { var f = URUT_MENU.filter(function (u) { return u[0] === k; })[0]; return f ? f[1] : 'Nama (A–Z)'; }
 Halaman.menu = {
   nav: 'menu',
   muat: function () { return [['menu.list', {}]]; },
@@ -200,17 +202,18 @@ Halaman.menu = {
       ctx.el.innerHTML = '<div class="kolom"><div><h2 class="judul">Daftar Menu</h2><p class="sub">Pilih masakan favorit keluarga untuk hari ini</p></div>' +
         '<div class="cari">' + ik('search') + '<input type="search" id="m-cari" placeholder="Cari masakan…" aria-label="Cari masakan" value="' + esc(s.cari) + '"></div>' +
         '<div class="filter-bar">' +
-          '<div class="pilih-pil"><select id="m-kat" aria-label="Filter kategori">' + ['Semua', 'Sayur', 'Lauk', 'Nasi', 'Camilan'].map(function (k) { return '<option value="' + k + '"' + (s.kat === k ? ' selected' : '') + '>Kategori: ' + k + '</option>'; }).join('') + '</select>' + ik('chev-d', 'panah') + '</div>' +
-          '<div class="pilih-pil">' + ik('sort') + '<select id="m-urut" aria-label="Urutkan masakan">' + [['nama', 'Nama (A-Z)'], ['rating', 'Rating'], ['murah', 'Termurah'], ['mahal', 'Termahal']].map(function (u) { return '<option value="' + u[0] + '"' + (s.urut === u[0] ? ' selected' : '') + '>Urutkan: ' + u[1] + '</option>'; }).join('') + '</select>' + ik('chev-d', 'panah') + '</div>' +
+          '<div class="dd-wrap" id="m-kat-w"><button type="button" class="pilih-pil" id="m-kat-btn" aria-haspopup="listbox" aria-expanded="false"><span class="teks" id="m-kat-lbl">Kategori: ' + esc(s.kat) + '</span>' + ik('chev-d', 'panah') + '</button>' +
+            '<div class="dd-menu" id="m-kat-menu" role="listbox" hidden>' + ['Semua', 'Sayur', 'Lauk', 'Nasi', 'Camilan'].map(function (k) { return '<button type="button" role="option" data-k="' + k + '" class="' + (s.kat === k ? 'on' : '') + '"><span>' + k + '</span>' + (s.kat === k ? ik('check', 's') : '') + '</button>'; }).join('') + '</div></div>' +
+          '<button type="button" class="pilih-pil" id="m-urut" aria-label="Ubah urutan masakan">' + ik('sort') + '<span class="teks" id="m-urut-lbl">' + esc(labelUrut(s.urut)) + '</span></button>' +
         '</div>' +
         '<div class="daftar" id="m-daftar"></div><div class="ruang-fab"></div></div>' +
         '<button class="fab-tambah" data-a="tambah">' + ik('plus', 's') + ' Tambah Masakan</button>';
-      var daftar = ctx.el.querySelector('#m-daftar');
+      var daftar = ctx.el.querySelector('#m-daftar'), ddWrap = ctx.el.querySelector('#m-kat-w'), ddBtn = ctx.el.querySelector('#m-kat-btn'), ddMenu = ctx.el.querySelector('#m-kat-menu');
+      function tutupDd() { ddWrap.classList.remove('buka'); ddMenu.hidden = true; ddBtn.setAttribute('aria-expanded', 'false'); }
       function gambar() {
         var h = md.menus.filter(function (m) { return (s.kat === 'Semua' || m.kategori === s.kat) && (!s.cari || m.nama.toLowerCase().indexOf(s.cari.toLowerCase()) >= 0); }).slice();
-        if (s.urut === 'rating') h.sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || a.nama.localeCompare(b.nama); });
-        else if (s.urut === 'murah') h.sort(function (a, b) { return (a.biaya || 0) - (b.biaya || 0) || a.nama.localeCompare(b.nama); });
-        else if (s.urut === 'mahal') h.sort(function (a, b) { return (b.biaya || 0) - (a.biaya || 0) || a.nama.localeCompare(b.nama); });
+        if (s.urut === 'namaZ') h.sort(function (a, b) { return b.nama.localeCompare(a.nama); });
+        else if (s.urut === 'rating') h.sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || a.nama.localeCompare(b.nama); });
         else h.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
         daftar.innerHTML = h.length ? h.map(function (m) {
           var al = md.alergi[m.id];
@@ -223,8 +226,20 @@ Halaman.menu = {
       }
       gambar();
       ctx.el.querySelector('#m-cari').addEventListener('input', function (e) { s.cari = e.target.value.trim(); gambar(); });
-      ctx.el.querySelector('#m-kat').addEventListener('change', function (e) { s.kat = e.target.value; gambar(); });
-      ctx.el.querySelector('#m-urut').addEventListener('change', function (e) { s.urut = e.target.value; gambar(); });
+      ddBtn.addEventListener('click', function (e) { e.stopPropagation(); var buka = ddMenu.hidden; ddMenu.hidden = !buka; ddWrap.classList.toggle('buka', buka); ddBtn.setAttribute('aria-expanded', String(buka)); });
+      ddMenu.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-k]'); if (!b) return;
+        s.kat = b.dataset.k; ctx.el.querySelector('#m-kat-lbl').textContent = 'Kategori: ' + s.kat;
+        ddMenu.querySelectorAll('button').forEach(function (x) { var on = x.dataset.k === s.kat; x.classList.toggle('on', on); x.innerHTML = '<span>' + x.dataset.k + '</span>' + (on ? ik('check', 's') : ''); });
+        tutupDd(); gambar();
+      });
+      ctx.el.addEventListener('click', function (e) { if (!ddWrap.contains(e.target)) tutupDd(); });
+      ctx.el.querySelector('#m-urut').addEventListener('click', function () {
+        var idx = URUT_MENU.map(function (u) { return u[0]; }).indexOf(s.urut);
+        s.urut = URUT_MENU[(idx + 1) % URUT_MENU.length][0];
+        ctx.el.querySelector('#m-urut-lbl').textContent = labelUrut(s.urut);
+        gambar();
+      });
       ctx.aksi({ lihat: function (b) { if (b.dataset.id.indexOf('tmp') === 0) return Toast.salah('Masih menyimpan, sebentar lagi…'); sheetDetailMenu(b.dataset.id); }, tambah: function () { formMenu(null); } });
     });
   }

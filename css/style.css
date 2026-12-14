@@ -34,6 +34,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; touch-action:
 .btn-ikon:active { background: var(--hijau-pucat); }
 .titik { position: absolute; top: 8px; right: 9px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--oranye); color: #2C1600; font-size: 12px; line-height: 18px; font-weight: 800; text-align: center; }
 #isi { max-width: 960px; margin: 0 auto; padding: 20px 20px calc(120px + var(--bawah)); min-height: 70vh; transition: opacity .15s; }
+body.tanpa-atas #isi { padding-top: calc(16px + var(--atas)); }
 #isi.redup { opacity: .55; pointer-events: none; }
 .isi-hal.masuk { animation: masuk .1s ease-out; }
 @keyframes masuk { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
@@ -165,12 +166,21 @@ input.salah, textarea.salah, select.salah { border-color: var(--bahaya); backgro
 .jd-ringkas.libur .jd-r-tgl { color: var(--teks2); }
 .jd-ringkas .jd-r-nm { font-size: 19px; line-height: 26px; font-weight: 800; margin-top: 4px; color: var(--teks); }
 
-/* Daftar Menu: filter dropdown ringkas, kartu horizontal dengan ikon kategori, tombol tambah melayang */
+/* Daftar Menu: dropdown kategori rapi, tombol urutkan 1-klik, kartu horizontal, tombol tambah melayang */
 .filter-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.pilih-pil { position: relative; display: flex; align-items: center; background: var(--putih); border: 1px solid var(--garis); border-radius: 14px; min-height: 46px; padding: 0 10px; gap: 6px; overflow: hidden; }
+.dd-wrap { position: relative; min-width: 0; }
+.pilih-pil { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 46px; padding: 0 12px; background: var(--putih); border: 1px solid var(--garis); border-radius: 14px; font-size: 14px; font-weight: 700; color: var(--teks); text-align: left; transition: background .12s, border-color .12s; }
+.pilih-pil:active { background: var(--hijau-pucat); border-color: var(--hijau); }
 .pilih-pil .ik { width: 17px; height: 17px; color: var(--hijau); flex: none; }
-.pilih-pil select { appearance: none; -webkit-appearance: none; -moz-appearance: none; border: 0; background: transparent; padding: 0 18px 0 0; min-height: 44px; font-size: 14px; font-weight: 700; width: 100%; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pilih-pil .panah { position: absolute; right: 8px; pointer-events: none; color: var(--teks2); width: 16px; height: 16px; }
+.pilih-pil .panah { color: var(--teks2); transition: transform .15s; }
+.dd-wrap.buka .pilih-pil { border-color: var(--hijau); }
+.dd-wrap.buka .pilih-pil .panah { transform: rotate(180deg); }
+.pilih-pil .teks { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--putih); border: 1px solid var(--garis); border-radius: 14px; box-shadow: 0 10px 26px rgba(0, 0, 0, .12); padding: 6px; display: grid; gap: 2px; }
+.dd-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 700; text-align: left; color: var(--teks); }
+.dd-menu button:active, .dd-menu button:hover { background: var(--krem); }
+.dd-menu button.on { background: var(--hijau-pucat); color: var(--hijau-tua); }
+.dd-menu button .ik { width: 18px; height: 18px; color: var(--hijau); }
 .menu-kartu { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; padding: 14px 16px; }
 .menu-thumb { width: 64px; height: 64px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--hijau-pucat); color: var(--hijau-tua); font-weight: 800; }
 .menu-thumb.Lauk { background: var(--oranye-pucat); color: var(--oranye-tua); }

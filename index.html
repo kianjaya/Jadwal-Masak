@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jadwal Masak Keluarga</title>
+<meta name="description" content="Atur menu masak harian keluarga, daftar belanja, dan anggaran dalam satu aplikasi sederhana.">
+<meta name="theme-color" content="#2F7D4F">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./css/style.css?v=1.2.1">
+</head>
+<body>
+<div id="muat" aria-hidden="true"></div>
+<div id="layar-nama" hidden></div>
+<div id="app" hidden>
+  <div id="putus" class="putus" role="status" hidden>Tidak ada koneksi internet. Data yang tampil mungkin belum terbaru.</div>
+  <header class="atas"><div class="atas-isi" id="atas-isi"></div></header>
+  <main id="isi" tabindex="-1"></main>
+  <nav class="bawah" id="nav" aria-label="Menu utama"></nav>
+</div>
+<div id="lapisan"></div>
+<div id="toast" aria-live="polite"></div>
+<noscript><p style="padding:20px">Aplikasi ini membutuhkan JavaScript.</p></noscript>
+<script src="./js/config.js?v=1.2.1"></script>
+<script src="./js/ikon.js?v=1.2.1"></script>
+<script src="./js/ui.js?v=1.2.1"></script>
+<script src="./js/api.js?v=1.2.1"></script>
+<script src="./js/router.js?v=1.2.1"></script>
+<script src="./js/halaman-a.js?v=1.2.1"></script>
+<script src="./js/halaman-b.js?v=1.2.1"></script>
+<script src="./js/app.js?v=1.2.1"></script>
+</body>
+</html>
